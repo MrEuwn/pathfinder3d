@@ -63,6 +63,7 @@ const S = {
   speed: 4,
   brush: T.OBSTACLE,
   brushSize: 3,
+  place: null, // 'start' | 'goal' when the Set Start / Set Goal tool is armed
   hour: 12,
   cycle: false,
   quality: 'medium',
@@ -434,17 +435,24 @@ canvas.addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY, btn: e.button };
   dragTarget = null;
   if (S.mode === 'lab') {
-    const cell = view.pick(e.clientX, e.clientY);
-    if (cell === world.start) dragTarget = 'start';
-    else if (cell === world.goal) dragTarget = 'goal';
-    if (dragTarget) return;
+    // screen-space grab radius: the pillar is easier to hit than its exact cell
+    const hit = (cell) => {
+      const p = view.screenOf(cell);
+      return p && Math.hypot(p.x - e.clientX, p.y - e.clientY) <= 18;
+    };
+    if (hit(world.start)) dragTarget = 'start';
+    else if (hit(world.goal)) dragTarget = 'goal';
+    if (dragTarget) {
+      view.controls.enabled = false; // don't orbit the camera while dragging a marker
+      return;
+    }
   }
   if (S.mode === 'lab' && e.button === 2) paintAt(view.pick(e.clientX, e.clientY), -1);
 });
 
 canvas.addEventListener('pointermove', (e) => {
   if (!down || !world) return;
-  if (e.buttons === 0) { down = null; dragTarget = null; return; }
+  if (e.buttons === 0) { down = null; dragTarget = null; view.controls.enabled = true; return; }
   if (dragTarget) {
     const cell = view.pick(e.clientX, e.clientY);
     if (cell >= 0 && cell !== world.start && cell !== world.goal && world.passable[cell]) {
@@ -465,10 +473,22 @@ canvas.addEventListener('pointerup', (e) => {
   const wasDrag = !!dragTarget;
   down = null;
   dragTarget = null;
+  view.controls.enabled = true;
   if (moved > 6 || wasDrag) return;
   const cell = view.pick(e.clientX, e.clientY);
   if (cell < 0) return;
   if (e.button === 2) { if (S.mode === 'lab') paintAt(cell, -1); return; }
+
+  if (S.mode === 'lab' && S.place) {
+    if (!world.passable[cell]) { toast(`Tidak bisa: ${TYPE_NAME[world.types[cell]]}`); return; }
+    if (cell === world.start || cell === world.goal) { toast('Start dan goal harus di sel berbeda.'); return; }
+    world[S.place] = cell;
+    view.setMarkers(world.start, world.goal);
+    resetSearch(`${S.place === 'start' ? 'Start' : 'Goal'} dipindahkan ke sel baru.`);
+    setPlace(null);
+    return;
+  }
+
   if (S.mode === 'lab' && S.brush !== null) { paintAt(cell, S.brush); return; }
 
   if (!world.passable[cell]) {
@@ -481,6 +501,18 @@ canvas.addEventListener('pointerup', (e) => {
   resetSearch('Tujuan ditandai.');
   if (S.mode === 'explore') startSearch({ play: true, autoWalk: true });
 });
+
+function setPlace(kind) {
+  S.place = kind;
+  $('#btn-place-start').classList.toggle('on', kind === 'start');
+  $('#btn-place-goal').classList.toggle('on', kind === 'goal');
+  if (kind) {
+    // painting would fight the marker tool
+    $$('.brush').forEach((b) => b.classList.remove('on'));
+    S.brush = null;
+    toast(`Klik sel yang bisa dilewati untuk menaruh ${kind === 'start' ? 'start' : 'goal'}.`);
+  }
+}
 
 function paintAt(cell, type) {
   if (!world || S.mode !== 'lab' || cell < 0) return;
@@ -574,6 +606,9 @@ $('#btn-help').onclick = () => $('#help').showModal();
 $('#help-close').onclick = () => $('#help').close();
 
 $$('.algo').forEach((b) => { b.onclick = () => selectAlgo(b.dataset.algo); });
+
+$('#btn-place-start').onclick = () => setPlace(S.place === 'start' ? null : 'start');
+$('#btn-place-goal').onclick = () => setPlace(S.place === 'goal' ? null : 'goal');
 
 $$('.brush').forEach((b) => {
   b.onclick = () => {

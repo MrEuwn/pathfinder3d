@@ -38,9 +38,10 @@ Butuh Node 20+ dan browser dengan WebGL2 (Chrome/Edge/Firefox/Safari dua versi t
 | Bandingkan ketiganya | `B` |
 | Bantuan | `H` |
 
-Di **Mode Lab**: klik kiri melukis dengan kuas aktif, klik kanan menghapus, drag pilar hijau/merah
-untuk memindahkan start/goal. Klik tombol kuas yang sedang aktif untuk mematikannya, lalu klik
-dunia untuk memilih goal.
+Di **Mode Lab**: klik kiri melukis dengan kuas aktif, klik kanan menghapus. Memindahkan start/goal
+ada dua cara: tekan **Set Start** / **Set Goal** lalu klik sel mana pun yang bisa dilewati, atau
+drag pilar hijau/merah (toleransi klik 18 px di sekitar pilar). Sel terblokir ditolak dengan pesan.
+Klik tombol kuas yang sedang aktif untuk mematikannya, lalu klik dunia untuk memilih goal.
 
 ## Seed demo
 

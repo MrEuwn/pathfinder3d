@@ -48,15 +48,22 @@ const { out, problems } = await withPage(URL, async ({ evalJs, shot }) => {
 
   const paint = await evalJs(`(async () => {
     const $ = s => document.querySelector(s);
-    const before = window.__pf.world.types.filter(t => t === 7).length;
+    const v = window.__pf.view, w = window.__pf.world;
+    const before = w.types.filter(t => t === 7).length;
     const b = $('.brush[data-brush="7"]');
     if (!b.classList.contains('on')) b.click();
-    const r = $('#gl').getBoundingClientRect();
-    T.pointer('pointerdown', r.left + r.width / 2, r.top + r.height / 2, 0);
-    T.pointer('pointerup', r.left + r.width / 2, r.top + r.height / 2, 0);
+    // click a passable cell well away from the markers so painting isn't a marker grab
+    let cell = -1;
+    for (let i = 0; i < w.passable.length; i += 137) {
+      const dx = Math.abs((i % 256) - (w.start % 256)), dy = Math.abs(((i / 256) | 0) - ((w.start / 256) | 0));
+      if (w.passable[i] && dx + dy > 45) { cell = i; break; }
+    }
+    const p = v.screenOf(cell);
+    T.pointer('pointerdown', p.x, p.y, 0);
+    T.pointer('pointerup', p.x, p.y, 0);
     await new Promise(r2 => setTimeout(r2, 400));
-    const after = window.__pf.world.types.filter(t => t === 7).length;
-    return JSON.stringify({ before, after, added: after - before, status: $('#status').textContent });
+    const after = w.types.filter(t => t === 7).length;
+    return JSON.stringify({ before, after, added: after - before, cell: v.pick(p.x, p.y), status: $('#status').textContent });
   })()`);
   await shot('tools/shot-paint.png');
 
@@ -87,6 +94,37 @@ const { out, problems } = await withPage(URL, async ({ evalJs, shot }) => {
   })()`);
   await shot('tools/shot-explore2.png');
 
+  // marker placement: explicit tool + drag
+  const place = await evalJs(`(async () => {
+    const $ = s => document.querySelector(s);
+    $('#mode-lab').click();
+    await new Promise(r => setTimeout(r, 300));
+    const v = window.__pf.view, w = window.__pf.world;
+    let target = -1;
+    for (let i = 0; i < w.passable.length; i += 211) {
+      if (w.passable[i] && i !== w.start && i !== w.goal && v.screenOf(i)) { target = i; break; }
+    }
+    const p = v.screenOf(target);
+    const expected = v.pick(p.x, p.y);
+    $('#btn-place-start').click();
+    T.pointer('pointerdown', p.x, p.y, 0);
+    T.pointer('pointerup', p.x, p.y, 0);
+    await new Promise(r => setTimeout(r, 300));
+    const placed = expected >= 0 && w.start === expected;
+
+    let dest = -1;
+    for (let i = target + 4000; i < w.passable.length; i += 97) {
+      if (w.passable[i] && i !== w.start && i !== w.goal) { dest = i; break; }
+    }
+    const a = v.screenOf(w.start), b = v.screenOf(dest);
+    T.pointer('pointerdown', a.x, a.y, 0);
+    T.pointer('pointermove', b.x, b.y, 0);
+    T.pointer('pointerup', b.x, b.y, 0);
+    await new Promise(r => setTimeout(r, 300));
+    const dropped = v.pick(b.x, b.y);
+    return JSON.stringify({ target, expected, placed, dropped, dragged: w.start === dropped, start: w.start, status: $('#status').textContent });
+  })()`);
+
   const keys = await evalJs(`(async () => {
     const $ = s => document.querySelector(s);
     const body = document.body;
@@ -103,7 +141,7 @@ const { out, problems } = await withPage(URL, async ({ evalJs, shot }) => {
     const $ = s => document.querySelector(s);
     $('#mode-lab').click();
     $('#btn-compare').click();
-    await new Promise(r2 => setTimeout(r2, 2000));
+    await new Promise(r2 => setTimeout(r2, 7000));
     const rows = [...document.querySelectorAll('#compare-table tbody tr')].map(t => [...t.children].map(c => c.textContent).join(' | '));
     $('input[data-layer="dfs"]').checked = false;
     $('input[data-layer="dfs"]').dispatchEvent(new Event('change'));
@@ -112,7 +150,7 @@ const { out, problems } = await withPage(URL, async ({ evalJs, shot }) => {
   })()`);
   await shot('tools/shot-compare.png');
 
-  return { seed1, paint, explore, keys, compare };
+  return { seed1, paint, place, explore, keys, compare };
 }, { gpu: 'd3d11' });
 
 console.log(JSON.stringify({ out, problems }, null, 2));

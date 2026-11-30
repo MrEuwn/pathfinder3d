@@ -323,6 +323,16 @@ export class View {
     }
   }
 
+  // Screen position of a cell, for screen-space drag hit tests.
+  screenOf(cell) {
+    if (!this.world || cell < 0) return null;
+    const p = this.cellCenter(cell);
+    p.y = this.heightAt(p.x, p.z);
+    p.project(this.camera);
+    const r = this.renderer.domElement.getBoundingClientRect();
+    return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height };
+  }
+
   // ---------------------------------------------------------------- picking
   pick(clientX, clientY) {
     if (!this.terrain) return -1;
