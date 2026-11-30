@@ -4,6 +4,8 @@ Game 3D open world berbasis web untuk memperlihatkan cara kerja **BFS**, **DFS**
 di dunia pulau prosedural: 256 × 256 sel (4 m per sel), biaya medan, overlay pencarian yang
 digambar oleh shader di tanah, dan statistik yang bisa dibandingkan.
 
+Demo: **https://mreuwn.github.io/pathfinder3d/**
+
 Dibuat untuk demo tugas kuliah; seluruh dunia dan hasil pencarian deterministik dari sebuah seed.
 
 ![PathFinder 3D](docs/screenshots/day.png)
