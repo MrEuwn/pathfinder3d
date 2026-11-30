@@ -14,6 +14,7 @@ self.onmessage = (e) => {
       types: w.types,
       cost: w.cost,
       passable: w.passable,
+      moisture: w.moisture,
       origTypes: w.origTypes,
       spawn: w.spawn,
       start: w.start,
@@ -22,6 +23,6 @@ self.onmessage = (e) => {
       passableCount: w.passableCount,
       genMs,
     },
-    [w.heights.buffer, w.types.buffer, w.cost.buffer, w.passable.buffer, w.origTypes.buffer]
+    [w.heights.buffer, w.types.buffer, w.cost.buffer, w.passable.buffer, w.origTypes.buffer, w.moisture.buffer]
   );
 };

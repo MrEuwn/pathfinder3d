@@ -1,7 +1,7 @@
 // Renderer + terrain/water/sky/overlay/markers/character. Owns three.js; core/ never imports this.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { SIZE, CORNERS, CELL, WORLD, HALF } from '../core/world.js';
+import { SIZE, CORNERS, CELL, WORLD, HALF, cellHeight } from '../core/world.js';
 import * as SH from './shaders.js';
 
 export const ALGO_TINT = { bfs: 0x39c7d6, dfs: 0xd45ce0, astar: 0xff8a2b };
@@ -33,6 +33,42 @@ function terrainGeometry(heights) {
   return g;
 }
 
+// Roblox-style face, drawn on a canvas so there is still no image file in the repo.
+function faceTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f5cd30';
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = '#191919';
+  g.beginPath(); g.ellipse(45, 54, 8, 14, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(83, 54, 8, 14, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#191919';
+  g.lineWidth = 7;
+  g.lineCap = 'round';
+  g.beginPath(); g.arc(64, 74, 21, 0.22 * Math.PI, 0.78 * Math.PI); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+// Soft contact shadow under the avatar.
+function blobTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+  grad.addColorStop(0.6, 'rgba(0,0,0,0.22)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function dataTexture(data, format) {
   const t = new THREE.DataTexture(data, SIZE, SIZE, format, THREE.UnsignedByteType);
   t.minFilter = t.magFilter = THREE.NearestFilter;
@@ -44,21 +80,20 @@ function dataTexture(data, format) {
 
 export class View {
   constructor(canvas) {
-    // MSAA costs ~4x fill rate on integrated GPUs; the per-cell shaders already look crisp.
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.setClearColor(0x8fbde8);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.5, 4000);
-    this.camera.position.set(0, 560, 720);
+    this.camera.position.set(0, 470, 800);
 
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.target.set(0, 0, 0);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.12;
-    this.controls.minDistance = 12;
+    this.controls.minDistance = 3;
     this.controls.maxDistance = 2000;
     this.controls.maxPolarAngle = Math.PI * 0.495;
     this.controls.screenSpacePanning = false;
@@ -118,14 +153,87 @@ export class View {
   }
 
   _buildCharacter() {
-    const g = new THREE.CapsuleGeometry(0.7, 1.6, 6, 12);
-    const m = new THREE.MeshStandardMaterial({ color: 0xf0f4ff, roughness: 0.55, metalness: 0.05 });
-    this.character = new THREE.Mesh(g, m);
+    // Classic R6 "noob": yellow skin, green torso, blue legs, flat boxes.
+    const skin = new THREE.MeshStandardMaterial({ color: 0xf5cd30, roughness: 0.85, metalness: 0.0 });
+    const shirt = new THREE.MeshStandardMaterial({ color: 0x4b974b, roughness: 0.85, metalness: 0.0 });
+    const pants = new THREE.MeshStandardMaterial({ color: 0x0d69ac, roughness: 0.85, metalness: 0.0 });
+    const face = new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.85, metalness: 0.0 });
+
+    const character = new THREE.Group();
+    const body = new THREE.Group(); // bobs while walking; shadow stays on the ground
+    character.add(body);
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.62, 0.28), shirt);
+    torso.position.y = 1.03;
+    body.add(torso);
+
+    const head = new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, 0.32, 0.32),
+      [skin, skin, skin, skin, face, skin] // +Z carries the face
+    );
+    head.position.y = 1.50;
+    body.add(head);
+
+    const limb = (w, h, d, mat, x, y) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, 0);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.y = -h / 2;
+      pivot.add(mesh);
+      body.add(pivot);
+      return pivot;
+    };
+    this.limbs = {
+      armL: limb(0.16, 0.62, 0.24, skin, -0.34, 1.30),
+      armR: limb(0.16, 0.62, 0.24, skin, 0.34, 1.30),
+      legL: limb(0.18, 0.72, 0.26, pants, -0.15, 0.72),
+      legR: limb(0.18, 0.72, 0.26, pants, 0.15, 0.72),
+    };
+
+    character.scale.setScalar(1.55);
+    this.body = body;
+    this.character = character;
     this.character.visible = false;
-    this.scene.add(this.character);
+    this.scene.add(character);
+
+    this.shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.35, 1.35),
+      new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: 0.9 })
+    );
+    this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.visible = false;
+    this.scene.add(this.shadow);
+
+    this.limbPhase = 0;
+    this._prev = new THREE.Vector3();
     this.walkPath = null;
     this.walkSeg = 0;
     this.walkT = 0;
+  }
+
+  // Limbs swing while moving, the avatar turns towards its direction of travel.
+  updateCharacter(dt, moving) {
+    if (!this.limbs || !this.world) return;
+    this.limbPhase += dt * (moving ? 9 : 0);
+    const s = moving ? Math.sin(this.limbPhase) * 0.75 : 0;
+    this.limbs.legL.rotation.x = s;
+    this.limbs.legR.rotation.x = -s;
+    this.limbs.armL.rotation.x = -s * 0.8;
+    this.limbs.armR.rotation.x = s * 0.8;
+    this.body.position.y = moving ? Math.abs(Math.cos(this.limbPhase)) * 0.02 : 0;
+
+    const p = this.character.position;
+    const dx = p.x - this._prev.x, dz = p.z - this._prev.z;
+    if (dx * dx + dz * dz > 1e-5) {
+      let d = Math.atan2(dx, dz) - this.character.rotation.y;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      this.character.rotation.y += d * Math.min(1, dt * 12);
+    }
+    this._prev.copy(p);
+
+    this.shadow.visible = this.character.visible;
+    this.shadow.position.set(p.x, this.heightAt(p.x, p.z) + 0.06, p.z);
   }
 
   _buildMarkers() {
@@ -156,16 +264,23 @@ export class View {
     if (this._geometry) this._geometry.dispose();
     if (this._typeTex) this._typeTex.dispose();
     if (this._costTex) this._costTex.dispose();
+    if (this._infoTex) this._infoTex.dispose();
     if (this.terrain) this.scene.remove(this.terrain);
 
     this._geometry = terrainGeometry(world.heights);
     this._typeTex = dataTexture(world.types, THREE.RedFormat);
     this._costData = new Uint8Array(SIZE * SIZE);
     this._costTex = dataTexture(this._costData, THREE.RedFormat);
+    // interpolated channel data: height, moisture, type, cost (linear filter = no blocky cells)
+    this._infoData = new Uint8Array(SIZE * SIZE * 4);
+    this._infoTex = dataTexture(this._infoData, THREE.RGBAFormat);
+    this._infoTex.minFilter = THREE.LinearFilter;
+    this._infoTex.magFilter = THREE.LinearFilter;
 
     const uniforms = {
       ...this.globals,
       uTypes: { value: this._typeTex },
+      uInfo: { value: this._infoTex },
       uCost: { value: this._costTex },
       uLens: { value: 0 },
       uSize: { value: SIZE },
@@ -230,6 +345,7 @@ export class View {
       uniforms: {
         ...this.globals,
         uTypes: { value: this._typeTex },
+        uInfo: { value: this._infoTex },
         uSize: { value: SIZE },
         uCell: { value: CELL },
         uHalf: { value: HALF },
@@ -240,6 +356,7 @@ export class View {
     this.scene.add(this.water);
 
     this.refreshCost();
+    this.refreshInfo();
     this.resetOverlays();
     this.setMarkers(world.start, world.goal);
     this.character.position.set(0, 0, 0);
@@ -250,6 +367,22 @@ export class View {
   refreshTypes() {
     if (this._typeTex) this._typeTex.needsUpdate = true;
     this.refreshCost();
+    this.refreshInfo();
+  }
+
+  // R height (metres -> 0..1 over -20..80), G moisture, B type/8, A cost/500
+  refreshInfo() {
+    if (!this._infoTex || !this.world) return;
+    const w = this.world, d = this._infoData;
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      const o = i * 4;
+      const h = cellHeight(w.heights, i);
+      d[o] = Math.max(0, Math.min(255, Math.round(((h + 20) / 100) * 255)));
+      d[o + 1] = Math.max(0, Math.min(255, Math.round((w.moisture ? w.moisture[i] : 0.4) * 255)));
+      d[o + 2] = Math.round((w.types[i] / 8) * 255);
+      d[o + 3] = Math.min(255, Math.round((w.cost[i] / 500) * 255));
+    }
+    this._infoTex.needsUpdate = true;
   }
 
   // Cost lens: cost/500 -> 0..255, blocked cells 0 (dark) in the heatmap.
@@ -323,6 +456,12 @@ export class View {
     }
   }
 
+  // Teleport the avatar without spinning it (used when switching modes / new worlds).
+  placeCharacter(p) {
+    this.character.position.set(p.x, this.heightAt(p.x, p.z), p.z);
+    this._prev.copy(this.character.position);
+  }
+
   // Screen position of a cell, for screen-space drag hit tests.
   screenOf(cell) {
     if (!this.world || cell < 0) return null;
@@ -355,8 +494,8 @@ export class View {
     if (this.world) this.setMarkers(this.world.start, this.world.goal); // start beam would sit on the camera
     if (on && this.world) {
       const p = this.character.position;
-      this.controls.target.set(p.x, p.y + 2, p.z);
-      this.camera.position.set(p.x + 26, p.y + 20, p.z + 30);
+      this.controls.target.set(p.x, p.y + 1.6, p.z);
+      this.camera.position.set(p.x + 6.5, p.y + 4.2, p.z + 7.5);
       this.character.visible = true;
     }
   }
@@ -369,7 +508,7 @@ export class View {
 
   resetCamera() {
     this.controls.target.set(0, 0, 0);
-    this.camera.position.set(0, 560, 720);
+    this.camera.position.set(0, 470, 800);
     this.controls.update();
   }
 
@@ -382,6 +521,7 @@ export class View {
       return { pos: new THREE.Vector3(p.x, this.heightAt(p.x, p.z), p.z), slow: world.cost[i] > 260 };
     });
     this.character.position.copy(this.walkPath[0].pos);
+    this._prev.copy(this.character.position); // no fake rotation on the first frame
     this.character.visible = true;
     this.walkSeg = 0;
     this.walkT = 0;
@@ -407,7 +547,7 @@ export class View {
       this.character.position.lerpVectors(a.pos, b.pos, t);
       if (t >= 1) { this.walkSeg++; this.walkT = 0; } else break;
     }
-    this.character.position.y = this.heightAt(this.character.position.x, this.character.position.z) + 1.4;
+    this.character.position.y = this.heightAt(this.character.position.x, this.character.position.z);
     if (this.walkSeg >= this.walkPath.length - 1) this.walkPath = null;
   }
 

@@ -63,11 +63,16 @@ Tombol **Preset Demo** memutar ketiga seed di atas.
   thread utama (1× = 300 event/detik, 1×–10×) dengan Play / Pause / Step / Reset / Lompat ke Akhir.
 - Overlay pencarian: satu mesh per algoritma dengan `DataTexture` RGBA 256 × 256 — frontier kuning
   berdenyut, visited indigo bergradasi urutan, jalur oranye dengan cahaya mengalir.
-- Shader terrain (warna per bioma + lereng + noise), air (gelombang, warna per kedalaman, fresnel),
-  langit (gradien + matahari + bintang), siklus siang-malam dengan slider jam.
+- Shader terrain "HD": noise dua skala, normal halus dari heightmap, campuran bioma kontinu
+  (pasir→rumput→hutan→rawa), batu di lereng, sheen basah, busa garis pantai, AO lembah.
+- Shader air: tiga lapis riak → normal permukaan, kilau matahari, warna per kedalaman, busa di air
+  tipis. Langit: gradien + awan fBm yang bergerak + piringan matahari + bintang. Siklus siang-malam
+  dengan slider jam.
 - Lensa biaya (heatmap hijau→merah, sel terblokir gelap), garis besar sel, legenda warna.
-- Karakter orang ketiga: jalan/lari dengan WASD, tinggi mengikuti terrain, berjalan otomatis
-  mengikuti jalur hasil pencarian dan melambat di rawa.
+- Karakter orang ketiga bergaya Roblox R6 "noob" (kepala kuning berwajah, torso hijau, lengan kuning,
+  kaki biru) — dibangun dari 6 kotak, tanpa file model. Animasi ayun tangan/kaki, badan menghadap
+  arah gerak, bayangan kontak lembut. Jalan/lari dengan WASD, berjalan otomatis mengikuti jalur dan
+  melambat di rawa.
 - Mode Lab: kuas (penghalang/lumpur/air/hapus, radius 1–8), drag start/goal, Hapus Semua.
 - Mode Bandingkan: tiga hasil pada start/goal yang sama, tabel statistik, dan satu peta bersih dari
   algoritma yang sedang dipilih. Centang algoritma lain untuk menumpuk jalurnya (mode path-only);
@@ -109,7 +114,7 @@ kebenaran, render dan UI hanya membaca.
 | Unit test (`npm test`) | 18/18 lulus: jalur legal, BFS = A-star saat biaya off (40 seed), A* ≤ BFS biaya (12 seed), heuristik admissible (10 seed), heap, determinisme, aturan navgrid, kuas |
 | Determinitas seed | hash heightmap+navgrid sama untuk seed sama setelah reload, beda untuk seed lain |
 | Fungsional (Chrome via CDP) | klik tujuan→cari→jalan, kuas menambah 29 sel, shortcut, layer bandingkan, tanpa error konsol |
-| Performa (Intel iGPU, 1440×900, tanpa vsync) | 278–431 FPS; 136.688 segitiga; 11 draw call; worldgen 45–235 ms |
+| Performa (Intel iGPU, 1440×900, tanpa vsync) | 114–349 FPS (MSAA 4× aktif); 136.688 segitiga; 11 draw call; worldgen 45–235 ms |
 | Waktu pencarian | A* 256² : 10–80 ms di worker (UI tidak membeku) |
 
 Angka FPS diukur dengan `--disable-frame-rate-limit`; dengan vsync normal terkunci 60 FPS.

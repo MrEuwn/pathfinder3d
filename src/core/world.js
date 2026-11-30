@@ -127,13 +127,18 @@ export function buildWorld(seed) {
   world.comp = comp;
   world.origTypes = types.slice(); // eraser restores these
 
-  // Spawn near the island centre inside the largest component; goal is the furthest cell.
-  let spawn = -1, bestD = Infinity;
-  for (let i = 0; i < size; i++) {
-    if (comp[i] !== best) continue;
-    const x = i % SIZE, y = (i / SIZE) | 0;
-    const d = (x - SIZE / 2) ** 2 + (y - SIZE / 2) ** 2;
-    if (d < bestD) { bestD = d; spawn = i; }
+  // Spawn near the island centre inside the largest component, on dry land if possible.
+  let spawn = -1;
+  for (const landOnly of [true, false]) {
+    let bestD = Infinity;
+    for (let i = 0; i < size; i++) {
+      if (comp[i] !== best) continue;
+      if (landOnly && (types[i] === T.SHALLOW || cellHeight(heights, i) < 0.5)) continue;
+      const x = i % SIZE, y = (i / SIZE) | 0;
+      const d = (x - SIZE / 2) ** 2 + (y - SIZE / 2) ** 2;
+      if (d < bestD) { bestD = d; spawn = i; }
+    }
+    if (spawn >= 0) break;
   }
   let goal = spawn, far = -1;
   if (spawn >= 0) {

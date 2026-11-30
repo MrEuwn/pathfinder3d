@@ -73,10 +73,16 @@ const { out, problems } = await withPage(URL, async ({ evalJs, shot }) => {
     await new Promise(r2 => setTimeout(r2, 800));
     const startChar = window.__pf.character();
     const goalBefore = window.__pf.world.goal;
-    // click a bit off-centre so the ray hits land, not water
-    const r = $('#gl').getBoundingClientRect();
-    T.pointer('pointerdown', r.left + r.width * 0.62, r.top + r.height * 0.55, 0);
-    T.pointer('pointerup', r.left + r.width * 0.62, r.top + r.height * 0.55, 0);
+    // click a passable cell 12..40 cells away from the start (framing-independent)
+    const v = window.__pf.view, w = window.__pf.world;
+    let target = -1;
+    for (let i = 0; i < w.passable.length && target < 0; i += 53) {
+      const dx = Math.abs((i % 256) - (w.start % 256)), dy = Math.abs(((i / 256) | 0) - ((w.start / 256) | 0));
+      if (w.passable[i] && dx + dy > 12 && dx + dy < 60 && v.screenOf(i)) target = i;
+    }
+    const tp = v.screenOf(target);
+    T.pointer('pointerdown', tp.x, tp.y, 0);
+    T.pointer('pointerup', tp.x, tp.y, 0);
     await new Promise(r2 => setTimeout(r2, 1500));
     const mid = window.__pf.character();
     await new Promise(r2 => setTimeout(r2, 2500));

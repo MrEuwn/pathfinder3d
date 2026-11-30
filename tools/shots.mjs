@@ -13,6 +13,21 @@ const { out, problems } = await withPage(URL, async ({ evalJs, shot, sleep }) =>
   })()`);
   await shot('tools/final-1-day.png');
 
+  // low angle so sky, clouds and water shader are visible
+  await step(`
+    const v = window.__pf.view;
+    v.camera.position.set(-260, 130, 620);
+    v.controls.target.set(0, 20, 0);
+    v.controls.update();
+    await new Promise(r => setTimeout(r, 900));
+  `);
+  await shot('tools/final-1b-horizon.png');
+  await step(`
+    const v = window.__pf.view;
+    v.resetCamera();
+    await new Promise(r => setTimeout(r, 600));
+  `);
+
   await step(`
     $('.algo[data-algo="bfs"]').click();
     $('#btn-play').click();

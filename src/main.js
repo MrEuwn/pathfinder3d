@@ -150,8 +150,7 @@ wgen.onmessage = (e) => {
   $('#loading').classList.add('off');
   toast(`Dunia ${world.seed} siap dalam ${m.genMs.toFixed(0)} ms`);
   if (S.mode === 'explore') {
-    const p = view.cellCenter(world.start);
-    view.character.position.set(p.x, view.heightAt(p.x, p.z) + 1.4, p.z);
+    view.placeCharacter(view.cellCenter(world.start));
     view.character.visible = true;
   }
 };
@@ -550,7 +549,7 @@ function moveCharacter(dt) {
   if (cx < 0 || cz < 0 || cx >= SIZE || cz >= SIZE) return;
   const cell = cz * SIZE + cx;
   if (!world.passable[cell]) return;
-  view.character.position.set(nx, view.heightAt(nx, nz) + 1.4, nz);
+  view.character.position.set(nx, view.heightAt(nx, nz), nz);
   view.walkPath = null;
 }
 
@@ -565,10 +564,7 @@ function selectAlgo(algo) {
 
 function setMode(mode) {
   S.mode = mode;
-  if (mode === 'explore' && world) {
-    const p = view.cellCenter(world.start);
-    view.character.position.set(p.x, view.heightAt(p.x, p.z) + 1.4, p.z);
-  }
+  if (mode === 'explore' && world) view.placeCharacter(view.cellCenter(world.start));
   view.setExplore(mode === 'explore');
   $('#mode-explore').classList.toggle('on', mode === 'explore');
   $('#mode-lab').classList.toggle('on', mode === 'lab');
@@ -718,6 +714,7 @@ function frame(now) {
 
   moveCharacter(dt);
   const wasWalking = view.walking;
+  view.updateCharacter(dt, view.walking || keys.has('w') || keys.has('a') || keys.has('s') || keys.has('d'));
   view.updateWalk(dt);
   if (wasWalking && !view.walking) {
     S.status = 'IDLE';
@@ -730,7 +727,8 @@ function frame(now) {
 
   fpsFrames++;
   if (now - fpsTime >= 500) {
-    $('#fps').textContent = `${Math.round((fpsFrames * 1000) / (now - fpsTime))} FPS`;
+    const fps = Math.round((fpsFrames * 1000) / (now - fpsTime));
+    if (fps > 0) $('#fps').textContent = `${fps} FPS`; // keep the last value if a frame stalls
     fpsFrames = 0;
     fpsTime = now;
   }
