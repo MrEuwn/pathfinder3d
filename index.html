@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>PathFinder 3D</title>
+  <link rel="icon" href="data:," />
+  <script type="module" crossorigin src="./assets/index-PwXOz2VY.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DizcJrgq.css">
+</head>
+<body>
+  <canvas id="gl"></canvas>
+
+  <header id="topbar">
+    <strong>PathFinder 3D</strong>
+    <div class="seg">
+      <button id="mode-explore" class="btn on">Eksplorasi</button>
+      <button id="mode-lab" class="btn">Lab</button>
+    </div>
+    <div class="spacer"></div>
+    <span class="chip" id="clock">12:00</span>
+    <span class="chip" id="fps">-- FPS</span>
+    <button id="btn-help" class="btn">Bantuan</button>
+  </header>
+
+  <aside id="panel">
+    <details open>
+      <summary>Algoritma</summary>
+      <div class="row">
+        <button class="btn algo on" data-algo="bfs">BFS</button>
+        <button class="btn algo" data-algo="dfs">DFS</button>
+        <button class="btn algo" data-algo="astar">A-star</button>
+      </div>
+      <div class="row small">
+        <label><input type="checkbox" id="chk-diagonal" /> Diagonal (8 arah)</label>
+        <label><input type="checkbox" id="chk-cost" checked /> Biaya medan</label>
+      </div>
+      <p class="hint" id="status">Hover sel untuk penjelasan, klik untuk menandai tujuan.</p>
+    </details>
+
+    <details open>
+      <summary>Animasi</summary>
+      <div class="row">
+        <button id="btn-play" class="btn wide">Play</button>
+        <button id="btn-step" class="btn">Step</button>
+      </div>
+      <div class="row">
+        <button id="btn-reset" class="btn">Reset</button>
+        <button id="btn-jump" class="btn">Lompat ke Akhir</button>
+      </div>
+      <label class="slider">Kecepatan <b id="speed-val">4x</b>
+        <input type="range" id="speed" min="1" max="10" step="1" value="4" />
+      </label>
+    </details>
+
+    <details open>
+      <summary>Statistik</summary>
+      <dl class="stats">
+        <dt>Node dijelajah</dt><dd id="st-visited">0</dd>
+        <dt>Frontier</dt><dd id="st-frontier">0</dd>
+        <dt>Puncak frontier</dt><dd id="st-peak">0</dd>
+        <dt>Panjang jalur</dt><dd id="st-len">0 sel</dd>
+        <dt>Total biaya</dt><dd id="st-cost">0</dd>
+        <dt>Waktu komputasi</dt><dd id="st-time">0 ms</dd>
+        <dt>Area terjelajah</dt><dd id="st-cov">0%</dd>
+      </dl>
+    </details>
+
+    <details>
+      <summary>Bandingkan</summary>
+      <button id="btn-compare" class="btn wide">Jalankan ketiganya</button>
+      <table id="compare-table">
+        <thead><tr><th></th><th>Node</th><th>Panjang</th><th>Biaya</th><th>ms</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="row small" id="layer-toggles">
+        <label><input type="checkbox" data-layer="bfs" checked /> BFS</label>
+        <label><input type="checkbox" data-layer="dfs" checked /> DFS</label>
+        <label><input type="checkbox" data-layer="astar" checked /> A-star</label>
+      </div>
+    </details>
+
+    <details id="lab-section">
+      <summary>Alat Lab</summary>
+      <div class="row">
+        <button class="btn brush on" data-brush="7">Penghalang</button>
+        <button class="btn brush" data-brush="3">Lumpur</button>
+        <button class="btn brush" data-brush="5">Air</button>
+      </div>
+      <div class="row">
+        <button class="btn brush" data-brush="0">Hapus</button>
+        <button id="btn-clear" class="btn">Hapus Semua</button>
+      </div>
+      <div class="row">
+        <button id="btn-place-start" class="btn">Set Start</button>
+        <button id="btn-place-goal" class="btn">Set Goal</button>
+      </div>
+      <label class="slider">Radius <b id="brush-val">3</b>
+        <input type="range" id="brush" min="1" max="8" step="1" value="3" />
+      </label>
+      <p class="hint">Klik kiri melukis, klik kanan menghapus. Pindahkan start/goal dengan drag pilar, atau tekan Set Start / Set Goal lalu klik sel.</p>
+    </details>
+
+    <details>
+      <summary>Dunia</summary>
+      <div class="row">
+        <input id="seed" type="number" value="20261130" />
+        <button id="btn-seed" class="btn">Muat</button>
+      </div>
+      <div class="row">
+        <button id="btn-random" class="btn">Seed Acak</button>
+        <button id="btn-presets" class="btn">Preset Demo</button>
+      </div>
+    </details>
+
+    <details>
+      <summary>Tampilan</summary>
+      <label class="slider">Jam <b id="hour-val">12:00</b>
+        <input type="range" id="hour" min="0" max="23.99" step="0.05" value="12" />
+      </label>
+      <div class="row small">
+        <label><input type="checkbox" id="chk-cycle" /> Siklus 10 menit</label>
+        <label><input type="checkbox" id="chk-lens" /> Lensa biaya</label>
+      </div>
+      <label class="slider">Kualitas
+        <select id="quality">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+    </details>
+
+    <details>
+      <summary>Penjelasan</summary>
+      <h4 id="explain-title">Breadth First Search</h4>
+      <p id="explain-desc" class="hint"></p>
+      <pre id="explain-code"></pre>
+    </details>
+  </aside>
+
+  <div id="legend">
+    <span><i style="background:#f2d633"></i>Frontier</span>
+    <span><i style="background:#5a63e0"></i>Visited</span>
+    <span><i style="background:#ff8a2b"></i>Jalur</span>
+    <span><i style="background:#37e07a"></i>Start</span>
+    <span><i style="background:#ff4d4d"></i>Goal</span>
+    <span id="lens-key" hidden><i class="ramp"></i>Biaya: rendah → tinggi</span>
+  </div>
+
+  <div id="tip" hidden></div>
+  <div id="toast"></div>
+
+  <div id="loading">
+    <div class="bar"><i></i></div>
+    <p>Membangkitkan dunia…</p>
+  </div>
+
+  <dialog id="help">
+    <h3>Pintasan</h3>
+    <ul>
+      <li><b>WASD</b> jalan, <b>Shift</b> lari</li>
+      <li><b>Klik</b> tujuan, <b>Spasi</b> play/pause</li>
+      <li><b>N</b> step, <b>R</b> reset</li>
+      <li><b>1/2/3</b> BFS / DFS / A-star</li>
+      <li><b>Tab</b> Eksplorasi / Lab, <b>T</b> top-down</li>
+      <li><b>C</b> lensa biaya, <b>B</b> bandingkan</li>
+      <li><b>H</b> bantuan, <b>Esc</b> tutup</li>
+    </ul>
+    <button class="btn" id="help-close">Tutup</button>
+  </dialog>
+
+</body>
+</html>
