@@ -106,12 +106,19 @@ src/workers/   worldgen.worker.js pathfinding.worker.js
 src/render/    scene.js shaders.js                          // three.js: terrain, air, langit, overlay, karakter
 src/ui/        style.css
 src/main.js    state machine, replay log, kuas, bandingkan, UI
+bench/         benchmark.py README.md chart.svg              // benchmark BFS/DFS/A* di Python (100k sel)
 tests/         core.test.js                                 // 18 test Vitest
 tools/         cdp.mjs smoke/functional/scenario/shots/perf // pengujian di Chrome sungguhan via CDP
 ```
 
 Prinsip: `core/` tidak mengenal three.js maupun DOM; navgrid milik core adalah satu-satunya sumber
 kebenaran, render dan UI hanya membaca.
+
+## Benchmark Python
+
+`python bench/benchmark.py --svg` membandingkan ketiga algoritma pada grid berbobot 320 × 320
+(102.400 sel) memakai model biaya yang sama dengan game. Hasil lengkap + cara membaca angkanya:
+[`bench/README.md`](bench/README.md).
 
 ## Hasil uji (mesin pengembangan)
 

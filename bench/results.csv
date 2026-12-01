@@ -1,0 +1,7 @@
+scenario,algorithm,cells,ms_median,visited,path_len,path_cost,legal,peak_kb
+biaya seragam (semua sel = 1),BFS,102400,119.011,90132,439,439,True,3314.0
+biaya seragam (semua sel = 1),DFS,102400,174.983,80397,71947,71947,True,6519.4
+biaya seragam (semua sel = 1),A-star,102400,28.416,5948,439,439,True,2627.8
+biaya medan (1-5),BFS,102400,142.685,90132,439,1355,True,3314.0
+biaya medan (1-5),DFS,102400,250.689,80397,71947,216169,True,6519.4
+biaya medan (1-5),A-star,102400,399.422,71829,449,897,True,5388.3
