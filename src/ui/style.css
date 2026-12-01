@@ -78,6 +78,18 @@ input[type="checkbox"] { accent-color: var(--accent); }
 #legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 #legend i.ramp { width: 46px; background: linear-gradient(90deg, #29c74d, #f2db2e, #eb2919); }
 
+#tip {
+  position: fixed; z-index: 9; pointer-events: none; max-width: 270px;
+  background: rgba(14, 17, 22, 0.94); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: var(--text);
+  box-shadow: 0 10px 24px #0008;
+}
+#tip .t-head { font-weight: 600; margin-bottom: 3px; }
+#tip .t-dim { color: var(--muted); font-weight: 400; }
+#tip .t-row { color: var(--muted); font-variant-numeric: tabular-nums; }
+#tip .t-row b { color: var(--text); font-weight: 600; }
+#tip .t-note { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); color: var(--muted); }
+
 #toast {
   position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%) translateY(12px);
   background: #1b2129; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px;

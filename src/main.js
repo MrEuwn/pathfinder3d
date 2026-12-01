@@ -56,7 +56,7 @@ const EXPLAIN = {
 };
 
 const S = {
-  mode: 'lab',
+  mode: 'explore',
   algo: 'bfs',
   diagonal: false,
   useCost: true,
@@ -140,6 +140,7 @@ wgen.onmessage = (e) => {
   view.setDay(S.hour);
   view.setQuality(S.quality);
   view.setLens($('#chk-lens').checked);
+  if (S.mode === 'explore') view.placeCharacter(view.cellCenter(world.start));
   view.setExplore(S.mode === 'explore');
   syncNav();
   session = null;
@@ -149,10 +150,6 @@ wgen.onmessage = (e) => {
   S.genMs = m.genMs;
   $('#loading').classList.add('off');
   toast(`Dunia ${world.seed} siap dalam ${m.genMs.toFixed(0)} ms`);
-  if (S.mode === 'explore') {
-    view.placeCharacter(view.cellCenter(world.start));
-    view.character.visible = true;
-  }
 };
 
 function generate(seed) {
@@ -171,6 +168,8 @@ function applyEvent(algo, res, i) {
   d[o + 1] = Math.min(255, Math.round((i / res.events.count) * 255));
   d[o + 2] = 0;
   d[o + 3] = 255;
+  const ord = view.overlays[algo].order;
+  if (ord) ord[res.events.node[i]] = i;
 }
 
 function drawPath(sess) {
@@ -286,7 +285,7 @@ function resetSearch(msg) {
   view.setCompare(false);
   view.walkPath = null;
   resetStats();
-  $('#status').textContent = msg || 'Siap. Klik dunia untuk menandai tujuan.';
+  $('#status').textContent = msg || 'Hover sel untuk penjelasan, klik untuk menandai tujuan.';
   $('#compare-table tbody').innerHTML = '';
   renderExplain();
 }
@@ -512,6 +511,63 @@ function setPlace(kind) {
     toast(`Klik sel yang bisa dilewati untuk menaruh ${kind === 'start' ? 'start' : 'goal'}.`);
   }
 }
+
+const TIPS = {
+  bfs: 'BFS melebar seperti cincin: semua tetangga dulu, baru masuk lebih dalam. Jalur terpendek dalam jumlah langkah, biaya medan diabaikan.',
+  dfs: 'DFS menyusuri satu arah sampai buntu lalu mundur. Bisa cepat sampai, tapi jalurnya panjang dan berliku — bukan yang terpendek.',
+  astar: 'A-star memilih sel dengan f = g + h terkecil: pencarian mengarah ke goal dan cenderung menghindari rawa serta air dangkal.',
+};
+
+const tip = $('#tip');
+let hoverCell = -1;
+let hoverAt = 0;
+
+function tipFor(cell) {
+  const x = cell % SIZE, y = (cell / SIZE) | 0;
+  const cost = world.cost[cell];
+  const layer = view.overlays[S.algo];
+  const state = layer ? layer.data[cell * 4] : 0;
+  const order = layer && layer.order ? layer.order[cell] : -1;
+  const labels = { 1: 'frontier, menunggu di antrian', 2: 'sudah dijelajah', 3: 'bagian dari jalur akhir' };
+  return `<div class="t-head">${TYPE_NAME[world.types[cell]]} <span class="t-dim">sel ${x},${y}</span></div>
+    <div class="t-row">Biaya sel: <b>${cost ? (cost / 100).toFixed(1) + '×' : 'tidak bisa dilewati'}</b></div>
+    <div class="t-row">${ALGO_LABEL[S.algo]}: <b>${labels[state] || 'belum tersentuh'}</b>${order >= 0 ? ` <b>#${order + 1}</b>` : ''}</div>
+    <div class="t-note">${TIPS[S.algo]}</div>`;
+}
+
+function placeTip(e) {
+  const pad = 16;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
+  if (y + h > window.innerHeight - 8) y = e.clientY - h - pad;
+  tip.style.left = `${Math.max(8, x)}px`;
+  tip.style.top = `${Math.max(8, y)}px`;
+}
+
+function hideTip() {
+  tip.hidden = true;
+  hoverCell = -1;
+  view.setHover(null);
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  if (down) { if (!tip.hidden) hideTip(); return; }
+  if (!world) return;
+  const now = performance.now();
+  if (now - hoverAt < 70) { if (!tip.hidden) placeTip(e); return; }
+  hoverAt = now;
+  const cell = view.pick(e.clientX, e.clientY);
+  hoverCell = cell;
+  view.setHover(cell);
+  if (cell < 0) { tip.hidden = true; return; }
+  tip.innerHTML = tipFor(cell);
+  tip.hidden = false;
+  placeTip(e);
+});
+
+canvas.addEventListener('pointerleave', () => hideTip());
+canvas.addEventListener('pointerdown', () => { tip.hidden = true; });
 
 function paintAt(cell, type) {
   if (!world || S.mode !== 'lab' || cell < 0) return;
@@ -752,5 +808,6 @@ window.__pf = {
 // ------------------------------------------------------------------ boot
 applyHour();
 view.setQuality(S.quality);
+setMode('explore');
 generate(S.seed);
 requestAnimationFrame(frame);

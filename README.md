@@ -37,6 +37,7 @@ Butuh Node 20+ dan browser dengan WebGL2 (Chrome/Edge/Firefox/Safari dua versi t
 | Lensa biaya | `C` |
 | Bandingkan ketiganya | `B` |
 | Bantuan | `H` |
+| Penjelasan sel | hover mouse di dunia |
 
 Di **Mode Lab**: klik kiri melukis dengan kuas aktif, klik kanan menghapus. Memindahkan start/goal
 ada dua cara: tekan **Set Start** / **Set Goal** lalu klik sel mana pun yang bisa dilewati, atau
@@ -68,6 +69,9 @@ Tombol **Preset Demo** memutar ketiga seed di atas.
 - Shader air: tiga lapis riak → normal permukaan, kilau matahari, warna per kedalaman, busa di air
   tipis. Langit: gradien + awan fBm yang bergerak + piringan matahari + bintang. Siklus siang-malam
   dengan slider jam.
+- Mode **Eksplorasi** adalah tampilan utama: karakter orang ketiga, WASD, klik untuk tujuan. Arahkan
+  mouse ke sel mana pun untuk penjelasan langsung di dunia: jenis medan, biaya, status BFS/DFS/A-star
+  (frontier / sudah dijelajah ke-N / bagian jalur) plus satu kalimat cara kerja algoritmanya.
 - Lensa biaya (heatmap hijau→merah, sel terblokir gelap), garis besar sel, legenda warna.
 - Karakter orang ketiga bergaya Roblox R6 "noob" (kepala kuning berwajah, torso hijau, lengan kuning,
   kaki biru) — dibangun dari 6 kotak, tanpa file model. Animasi ayun tangan/kaki, badan menghadap

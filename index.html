@@ -13,8 +13,8 @@
   <header id="topbar">
     <strong>PathFinder 3D</strong>
     <div class="seg">
-      <button id="mode-explore" class="btn">Eksplorasi</button>
-      <button id="mode-lab" class="btn on">Lab</button>
+      <button id="mode-explore" class="btn on">Eksplorasi</button>
+      <button id="mode-lab" class="btn">Lab</button>
     </div>
     <div class="spacer"></div>
     <span class="chip" id="clock">12:00</span>
@@ -34,7 +34,7 @@
         <label><input type="checkbox" id="chk-diagonal" /> Diagonal (8 arah)</label>
         <label><input type="checkbox" id="chk-cost" checked /> Biaya medan</label>
       </div>
-      <p class="hint" id="status">Siap. Klik dunia untuk menandai tujuan.</p>
+      <p class="hint" id="status">Hover sel untuk penjelasan, klik untuk menandai tujuan.</p>
     </details>
 
     <details open>
@@ -79,7 +79,7 @@
       </div>
     </details>
 
-    <details open id="lab-section">
+    <details id="lab-section">
       <summary>Alat Lab</summary>
       <div class="row">
         <button class="btn brush on" data-brush="7">Penghalang</button>
@@ -147,6 +147,7 @@
     <span id="lens-key" hidden><i class="ramp"></i>Biaya: rendah → tinggi</span>
   </div>
 
+  <div id="tip" hidden></div>
   <div id="toast"></div>
 
   <div id="loading">

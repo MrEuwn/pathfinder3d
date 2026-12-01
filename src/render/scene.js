@@ -204,6 +204,14 @@ export class View {
     this.shadow.visible = false;
     this.scene.add(this.shadow);
 
+    this.hover = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.PlaneGeometry(CELL, CELL)),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+    );
+    this.hover.rotation.x = -Math.PI / 2;
+    this.hover.visible = false;
+    this.scene.add(this.hover);
+
     this.limbPhase = 0;
     this._prev = new THREE.Vector3();
     this.walkPath = null;
@@ -411,6 +419,8 @@ export class View {
       const o = this.overlays[algo];
       if (!o) continue;
       o.data.fill(0);
+      if (!o.order) o.order = new Int32Array(SIZE * SIZE);
+      o.order.fill(-1);
       o.texture.needsUpdate = true;
     }
   }
@@ -454,6 +464,14 @@ export class View {
       mesh.position.set(p.x, this.heightAt(p.x, p.z) + 0.6, p.z);
       mesh.visible = true;
     }
+  }
+
+  // Outline the cell under the cursor.
+  setHover(cell) {
+    if (!this.world || cell === null || cell < 0) { this.hover.visible = false; return; }
+    const p = this.cellCenter(cell);
+    this.hover.position.set(p.x, this.heightAt(p.x, p.z) + 0.35, p.z);
+    this.hover.visible = true;
   }
 
   // Teleport the avatar without spinning it (used when switching modes / new worlds).
