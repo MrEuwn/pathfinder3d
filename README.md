@@ -39,7 +39,7 @@ Butuh Node 20+ dan browser dengan WebGL2 (Chrome/Edge/Firefox/Safari dua versi t
 | Bantuan | `H` |
 | Penjelasan sel | hover mouse di dunia |
 
-Di **Mode Lab**: klik kiri melukis dengan kuas aktif, klik kanan menghapus. Memindahkan start/goal
+Di **Mode Lab**: start dan goal diatur manual (Set Start / Set Goal). Klik kiri melukis dengan kuas aktif, klik kanan menghapus. Memindahkan start/goal
 ada dua cara: tekan **Set Start** / **Set Goal** lalu klik sel mana pun yang bisa dilewati, atau
 drag pilar hijau/merah (toleransi klik 18 px di sekitar pilar). Sel terblokir ditolak dengan pesan.
 Klik tombol kuas yang sedang aktif untuk mematikannya, lalu klik dunia untuk memilih goal.
@@ -69,7 +69,9 @@ Tombol **Preset Demo** memutar ketiga seed di atas.
 - Shader air: tiga lapis riak → normal permukaan, kilau matahari, warna per kedalaman, busa di air
   tipis. Langit: gradien + awan fBm yang bergerak + piringan matahari + bintang. Siklus siang-malam
   dengan slider jam.
-- Mode **Eksplorasi** adalah tampilan utama: karakter orang ketiga, WASD, klik untuk tujuan. Arahkan
+- Mode **Eksplorasi** adalah tampilan utama: karakter orang ketiga, WASD, klik untuk tujuan.
+  Pencarian **selalu dimulai dari sel tempat karakter berdiri** — jalan dulu, lalu klik tujuan.
+  Arahkan
   mouse ke sel mana pun untuk penjelasan langsung di dunia: jenis medan, biaya, status BFS/DFS/A-star
   (frontier / sudah dijelajah ke-N / bagian jalur) plus satu kalimat cara kerja algoritmanya.
 - Lensa biaya (heatmap hijau→merah, sel terblokir gelap), garis besar sel, legenda warna.

@@ -1,6 +1,6 @@
 // UI shell: state machine (LOADING/IDLE/RUNNING/PAUSED/FINISHED), log replay, painting, compare.
 import { View } from './render/scene.js';
-import { SIZE, T, TYPE_NAME, paint, setCellType } from './core/world.js';
+import { SIZE, CELL, HALF, T, TYPE_NAME, paint, setCellType } from './core/world.js';
 import { ALGO_LABEL } from './core/search.js';
 
 const $ = (s) => document.querySelector(s);
@@ -195,8 +195,22 @@ function applyAll(sess) {
 }
 
 // ------------------------------------------------------------------ search
+// In explore mode the search always starts where the avatar is standing.
+function syncExploreStart() {
+  if (S.mode !== 'explore' || !world) return;
+  const p = view.character.position;
+  const x = Math.floor((p.x + HALF) / CELL);
+  const y = Math.floor((p.z + HALF) / CELL);
+  if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return;
+  const cell = y * SIZE + x;
+  if (!world.passable[cell]) return;
+  world.start = cell;
+  view.setMarkers(world.start, world.goal);
+}
+
 async function startSearch({ play = true, autoWalk = false } = {}) {
   if (!world) return null;
+  syncExploreStart();
   if (world.start === world.goal) {
     toast('Start dan goal berada di sel yang sama.');
     return null;
@@ -342,6 +356,7 @@ async function jumpEnd() {
 
 async function compareAll() {
   if (!world || comparing) return;
+  syncExploreStart();
   comparing = true;
   $('#btn-compare').closest('details').open = true;
   toast('Menjalankan BFS, DFS, dan A-star pada start/goal yang sama…');
